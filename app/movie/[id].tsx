@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Button } from '../../src/components/Button';
 import { Icon } from '../../src/components/Icon';
+import { ErrorState, Loading } from '../../src/components/LoadState';
 import { Screen } from '../../src/components/Screen';
 import { useColors } from '../../src/theme';
 import { useMovieDetailsViewModel } from '../../src/viewmodels/useCatalogViewModels';
@@ -10,7 +11,19 @@ import { useMovieDetailsViewModel } from '../../src/viewmodels/useCatalogViewMod
 export default function MovieDetailsScreen() {
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { movie, isBookable, cinemaCount, openTrailer } = useMovieDetailsViewModel(id);
+  const { movie, isBookable, cinemaCount, openTrailer, status, error, retry } = useMovieDetailsViewModel(id);
+
+  if (status !== 'ready') {
+    return (
+      <Screen>
+        {status === 'loading' ? (
+          <Loading label="Loading movie..." />
+        ) : (
+          <ErrorState message={error ?? 'Could not load this movie.'} onRetry={retry} />
+        )}
+      </Screen>
+    );
+  }
 
   if (!movie) {
     return (
@@ -43,7 +56,9 @@ export default function MovieDetailsScreen() {
           <View className="mb-5 flex-row justify-between rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900 p-4">
             <View className="items-center">
               <Icon name="star" size={18} color={colors.star} />
-              <Text className="mt-1 font-bold text-neutral-900 dark:text-neutral-100">{isBookable ? movie.score.toFixed(1) : '–'}</Text>
+              <Text className="mt-1 font-bold text-neutral-900 dark:text-neutral-100">
+                {isBookable ? movie.score.toFixed(1) : '–'}
+              </Text>
               <Text className="text-xs text-neutral-500 dark:text-neutral-400">Score</Text>
             </View>
             <View className="items-center">
@@ -68,11 +83,11 @@ export default function MovieDetailsScreen() {
 
           <Text className="mb-2 text-lg font-bold text-neutral-900 dark:text-neutral-100">Cast and crew</Text>
           <Text className="text-neutral-700 dark:text-neutral-300">
-            <Text className="text-neutral-500 dark:text-neutral-400">Director  </Text>
+            <Text className="text-neutral-500 dark:text-neutral-400">Director </Text>
             {movie.director}
           </Text>
           <Text className="mb-5 mt-1 text-neutral-700 dark:text-neutral-300">
-            <Text className="text-neutral-500 dark:text-neutral-400">Starring  </Text>
+            <Text className="text-neutral-500 dark:text-neutral-400">Starring </Text>
             {movie.cast.join(', ')}
           </Text>
 
@@ -94,7 +109,12 @@ export default function MovieDetailsScreen() {
               title="Book tickets"
               icon="ticket-outline"
               className="flex-1"
-              onPress={() => router.push({ pathname: '/showtimes/[movieId]', params: { movieId: movie.id } })}
+              onPress={() =>
+                router.push({
+                  pathname: '/showtimes/[movieId]',
+                  params: { movieId: movie.id },
+                })
+              }
             />
           </View>
         ) : (
