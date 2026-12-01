@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Button } from '../../src/components/Button';
 import { Chip } from '../../src/components/Chip';
 import { Icon } from '../../src/components/Icon';
+import { ErrorState, Loading } from '../../src/components/LoadState';
 import { PosterCard } from '../../src/components/PosterCard';
 import { Screen } from '../../src/components/Screen';
 import { SectionTitle } from '../../src/components/SectionTitle';
@@ -15,7 +16,7 @@ import { useHomeViewModel } from '../../src/viewmodels/useCatalogViewModels';
 export default function HomeScreen() {
   const colors = useColors();
   const { user } = useAuth();
-  const { featured, nowShowing, comingSoon, genres } = useHomeViewModel();
+  const { featured, nowShowing, comingSoon, genres, status, error, retry } = useHomeViewModel();
   const firstName = user?.name.split(' ')[0] ?? 'there';
 
   return (
@@ -39,72 +40,92 @@ export default function HomeScreen() {
           <Text className="ml-2 text-neutral-500 dark:text-neutral-400">Search movies, actors, directors</Text>
         </Pressable>
 
-        {featured ? (
-          <View className="mx-4 mb-6">
-            <View style={{ backgroundColor: featured.color }} className="overflow-hidden rounded-3xl p-5">
-              <Text className="absolute -right-2 -top-6 text-[120px] font-black text-white/15">
-                {featured.title.charAt(0)}
-              </Text>
-              <Text className="text-xs font-semibold uppercase tracking-widest text-white/80">Top rated now</Text>
-              <Text className="mt-2 text-3xl font-black text-white">{featured.title}</Text>
-              <Text className="mt-1 text-sm text-white/80">
-                {featured.genres.join(' · ')} · {featured.durationMin} min
-              </Text>
-              <View className="mt-4 flex-row items-center">
-                <Icon name="star" size={16} color={colors.star} />
-                <Text className="ml-1 font-semibold text-white">{featured.score.toFixed(1)}</Text>
+        {status === 'loading' ? <Loading label="Loading movies..." /> : null}
+        {status === 'error' ? <ErrorState message={error ?? 'Could not load movies.'} onRetry={retry} /> : null}
+
+        {status === 'ready' ? (
+          <>
+            {featured ? (
+              <View className="mx-4 mb-6">
+                <View style={{ backgroundColor: featured.color }} className="overflow-hidden rounded-3xl p-5">
+                  <Text className="absolute -right-2 -top-6 text-[120px] font-black text-white/15">
+                    {featured.title.charAt(0)}
+                  </Text>
+                  <Text className="text-xs font-semibold uppercase tracking-widest text-white/80">Top rated now</Text>
+                  <Text className="mt-2 text-3xl font-black text-white">{featured.title}</Text>
+                  <Text className="mt-1 text-sm text-white/80">
+                    {featured.genres.join(' · ')} · {featured.durationMin} min
+                  </Text>
+                  <View className="mt-4 flex-row items-center">
+                    <Icon name="star" size={16} color={colors.star} />
+                    <Text className="ml-1 font-semibold text-white">{featured.score.toFixed(1)}</Text>
+                  </View>
+                  <Button
+                    title="Book tickets"
+                    icon="ticket-outline"
+                    className="mt-4 self-start"
+                    onPress={() =>
+                      router.push({
+                        pathname: '/movie/[id]',
+                        params: { id: featured.id },
+                      })
+                    }
+                  />
+                </View>
               </View>
-              <Button
-                title="Book tickets"
-                icon="ticket-outline"
-                className="mt-4 self-start"
-                onPress={() => router.push({ pathname: '/movie/[id]', params: { id: featured.id } })}
-              />
-            </View>
-          </View>
-        ) : null}
+            ) : null}
 
-        <SectionTitle title="Categories" />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="px-4 pb-6">
-          {genres.map((g) => (
-            <Chip
-              key={g}
-              label={g}
-              className="mr-2"
-              onPress={() => router.push({ pathname: '/search', params: { genre: g } })}
+            <SectionTitle title="Categories" />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="px-4 pb-6">
+              {genres.map((g) => (
+                <Chip
+                  key={g}
+                  label={g}
+                  className="mr-2"
+                  onPress={() => router.push({ pathname: '/search', params: { genre: g } })}
+                />
+              ))}
+            </ScrollView>
+
+            <SectionTitle title="Now showing" right={`${nowShowing.length} movies`} />
+            <FlatList
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              data={nowShowing}
+              keyExtractor={(m) => m.id}
+              contentContainerClassName="px-4 pb-6"
+              renderItem={({ item }) => (
+                <PosterCard
+                  movie={item}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/movie/[id]',
+                      params: { id: item.id },
+                    })
+                  }
+                />
+              )}
             />
-          ))}
-        </ScrollView>
 
-        <SectionTitle title="Now showing" right={`${nowShowing.length} movies`} />
-        <FlatList
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          data={nowShowing}
-          keyExtractor={(m) => m.id}
-          contentContainerClassName="px-4 pb-6"
-          renderItem={({ item }) => (
-            <PosterCard movie={item} onPress={() => router.push({ pathname: '/movie/[id]', params: { id: item.id } })} />
-          )}
-        />
-
-        <SectionTitle title="Coming soon" />
-        {comingSoon.map((m) => (
-          <Pressable
-            key={m.id}
-            onPress={() => router.push({ pathname: '/movie/[id]', params: { id: m.id } })}
-            className="mx-4 mb-3 flex-row items-center rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900 p-3"
-          >
-            <View style={{ backgroundColor: m.color }} className="h-14 w-14 items-center justify-center rounded-xl">
-              <Text className="text-2xl font-black text-white/60">{m.title.charAt(0)}</Text>
-            </View>
-            <View className="ml-3 flex-1">
-              <Text className="font-bold text-neutral-900 dark:text-neutral-100">{m.title}</Text>
-              <Text className="text-xs text-neutral-500 dark:text-neutral-400">{m.genres.join(' · ')}</Text>
-            </View>
-            <Text className="text-xs font-semibold text-red-600 dark:text-red-500">{m.releaseLabel}</Text>
-          </Pressable>
-        ))}
+            <SectionTitle title="Coming soon" />
+            {comingSoon.map((m) => (
+              <Pressable
+                key={m.id}
+                onPress={() => router.push({ pathname: '/movie/[id]', params: { id: m.id } })}
+                className="mx-4 mb-3 flex-row items-center rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900 p-3"
+              >
+                <View style={{ backgroundColor: m.color }} className="h-14 w-14 items-center justify-center rounded-xl">
+                  <Text className="text-2xl font-black text-white/60">{m.title.charAt(0)}</Text>
+                </View>
+                <View className="ml-3 flex-1">
+                  <Text className="font-bold text-neutral-900 dark:text-neutral-100">{m.title}</Text>
+                  <Text className="text-xs text-neutral-500 dark:text-neutral-400">{m.genres.join(' · ')}</Text>
+                </View>
+                <Text className="text-xs font-semibold text-red-600 dark:text-red-500">{m.releaseLabel}</Text>
+              </Pressable>
+            ))}
+          </>
+        ) : null}
       </ScrollView>
     </Screen>
   );
