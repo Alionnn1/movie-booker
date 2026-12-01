@@ -9,18 +9,19 @@ export function useSignInViewModel() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const submit = useCallback(() => {
-    const result = signIn(email, password);
-    if (result.ok) {
-      setError(null);
-      router.replace('/');
-    } else {
-      setError(result.error);
-    }
-  }, [email, password, signIn]);
+  const submit = useCallback(async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const result = await signIn(email, password);
+    setBusy(false);
+    if (result.ok) router.replace('/');
+    else setError(result.error);
+  }, [busy, email, password, signIn]);
 
-  return { email, setEmail, password, setPassword, error, submit };
+  return { email, setEmail, password, setPassword, error, busy, submit };
 }
 
 export function useRegisterViewModel() {
@@ -33,26 +34,27 @@ export function useRegisterViewModel() {
     confirm: '',
   });
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const setField = useCallback((key: keyof typeof form, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));
   }, []);
 
-  const submit = useCallback(() => {
+  const submit = useCallback(async () => {
+    if (busy) return;
     if (form.password !== form.confirm) {
       setError('Passwords do not match.');
       return;
     }
-    const result = register(form);
-    if (result.ok) {
-      setError(null);
-      router.replace('/');
-    } else {
-      setError(result.error);
-    }
-  }, [form, register]);
+    setBusy(true);
+    setError(null);
+    const result = await register(form);
+    setBusy(false);
+    if (result.ok) router.replace('/');
+    else setError(result.error);
+  }, [busy, form, register]);
 
-  return { form, setField, error, submit };
+  return { form, setField, error, busy, submit };
 }
 
 export type TicketTab = 'upcoming' | 'past' | 'cancelled';
@@ -93,8 +95,8 @@ export function useProfileViewModel() {
     }),
     [bookings],
   );
-  const logout = useCallback(() => {
-    signOut();
+  const logout = useCallback(async () => {
+    await signOut();
     router.replace('/sign-in');
   }, [signOut]);
   return { user, stats, logout };

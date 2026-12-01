@@ -1,4 +1,5 @@
 import React from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import { Redirect, Tabs } from 'expo-router';
 import { Icon } from '../../src/components/Icon';
 import { useAuth } from '../../src/context/AuthContext';
@@ -6,8 +7,15 @@ import { useColors } from '../../src/theme';
 
 export default function TabsLayout() {
   const colors = useColors();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
 
+  if (loading) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
+        <ActivityIndicator size="large" color={colors.accent} />
+      </View>
+    );
+  }
   if (!user) return <Redirect href="/sign-in" />;
 
   return (

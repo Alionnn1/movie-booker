@@ -21,7 +21,7 @@ export default function RegisterScreen() {
 
         {vm.error ? <Text className="mb-3 text-sm text-red-600 dark:text-red-500">{vm.error}</Text> : null}
 
-        <Button title="Create account" onPress={vm.submit} className="mt-2" />
+        <Button title={vm.busy ? 'Creating account...' : 'Create account'} onPress={vm.submit} disabled={vm.busy} className="mt-2" />
         <View className="mt-3">
           <Button title="I already have an account" variant="ghost" onPress={() => router.back()} />
         </View>
