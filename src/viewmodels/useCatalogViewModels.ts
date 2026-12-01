@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking } from 'react-native';
 import { Genre, GENRES, Movie } from '../models/types';
 import { fetchCinemaCounts, fetchMovieById, fetchMovies } from '../services/movieCatalog';
+import { findTrailer, TrailerVideo, trailerUrl } from '../services/youtubeApi';
 import { filterMovies, splitByStatus } from '../utils/movieFilters';
 
 type Status = 'loading' | 'ready' | 'error';
@@ -84,19 +85,47 @@ export function useMovieDetailsViewModel(id: string | undefined) {
   const movie = data.movie;
   const isBookable = movie?.status === 'now_showing';
 
-  const openTrailer = useCallback(() => {
+  const [trailer, setTrailer] = useState<TrailerVideo | null>(null);
+  const [trailerStatus, setTrailerStatus] = useState<Status | 'idle'>('idle');
+  const [trailerError, setTrailerError] = useState<string | null>(null);
+  const [trailerAttempt, setTrailerAttempt] = useState(0);
+
+  useEffect(() => {
     if (!movie) return;
-    const q = encodeURIComponent(`${movie.title} official trailer`);
-    Linking.openURL(`https://www.youtube.com/results?search_query=${q}`);
-  }, [movie]);
+    let active = true;
+    setTrailerStatus('loading');
+    findTrailer(movie.title, movie.releaseYear)
+      .then((video) => {
+        if (!active) return;
+        setTrailer(video);
+        setTrailerStatus('ready');
+      })
+      .catch((e: unknown) => {
+        if (!active) return;
+        setTrailerError(e instanceof Error ? e.message : 'Could not load the trailer.');
+        setTrailerStatus('error');
+      });
+    return () => {
+      active = false;
+    };
+  }, [movie, trailerAttempt]);
+
+  const retryTrailer = useCallback(() => setTrailerAttempt((n) => n + 1), []);
+  const openTrailer = useCallback(() => {
+    if (trailer) Linking.openURL(trailerUrl(trailer.id));
+  }, [trailer]);
 
   return {
     movie,
     isBookable,
     cinemaCount: data.cinemas,
-    openTrailer,
     status,
     error,
     retry,
+    trailer,
+    trailerStatus,
+    trailerError,
+    retryTrailer,
+    openTrailer,
   };
 }
