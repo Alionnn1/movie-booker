@@ -39,7 +39,7 @@ export default function SignInScreen() {
 
         {vm.error ? <Text className="mb-3 text-sm text-red-600 dark:text-red-500">{vm.error}</Text> : null}
 
-        <Button title="Sign in" onPress={vm.submit} className="mt-2" />
+        <Button title={vm.busy ? 'Signing in...' : 'Sign in'} onPress={vm.submit} disabled={vm.busy} className="mt-2" />
 
         <View className="mt-6 flex-row justify-center">
           <Text className="text-neutral-500 dark:text-neutral-400">New here? </Text>
