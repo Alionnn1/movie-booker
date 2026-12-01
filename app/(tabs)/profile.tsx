@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { Button } from '../../src/components/Button';
 import { Chip } from '../../src/components/Chip';
 import { Icon, IconName } from '../../src/components/Icon';
@@ -66,6 +67,14 @@ export default function ProfileScreen() {
           </View>
         </View>
 
+        <Button
+          title="Scan a ticket"
+          icon="qr-code-outline"
+          variant="secondary"
+          className="mb-5"
+          onPress={() => router.push('/scan')}
+        />
+
         <View className="mb-6 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900">
           {MENU.map((item, i) => (
             <Pressable
@@ -87,7 +96,9 @@ export default function ProfileScreen() {
 
 function Stat({ value, label, className = '' }: { value: string; label: string; className?: string }) {
   return (
-    <View className={`flex-1 items-center rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900 py-4 ${className}`}>
+    <View
+      className={`flex-1 items-center rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900 py-4 ${className}`}
+    >
       <Text className="text-lg font-black text-neutral-900 dark:text-neutral-100">{value}</Text>
       <Text className="text-xs text-neutral-500 dark:text-neutral-400">{label}</Text>
     </View>
