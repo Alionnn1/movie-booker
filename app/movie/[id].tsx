@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Button } from '../../src/components/Button';
 import { Icon } from '../../src/components/Icon';
@@ -11,7 +11,8 @@ import { useMovieDetailsViewModel } from '../../src/viewmodels/useCatalogViewMod
 export default function MovieDetailsScreen() {
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { movie, isBookable, cinemaCount, openTrailer, status, error, retry } = useMovieDetailsViewModel(id);
+  const vm = useMovieDetailsViewModel(id);
+  const { movie, isBookable, cinemaCount, status, error, retry } = vm;
 
   if (status !== 'ready') {
     return (
@@ -94,7 +95,43 @@ export default function MovieDetailsScreen() {
           <Text className="mb-2 text-lg font-bold text-neutral-900 dark:text-neutral-100">Language</Text>
           <Text className="mb-5 text-neutral-700 dark:text-neutral-300">{movie.language}</Text>
 
-          <Button title="Watch trailer" icon="play-circle" variant="secondary" onPress={openTrailer} />
+          <Text className="mb-2 text-lg font-bold text-neutral-900 dark:text-neutral-100">Trailer</Text>
+          {vm.trailerStatus === 'loading' ? (
+            <View className="h-24 flex-row items-center justify-center rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900">
+              <ActivityIndicator color={colors.accent} />
+              <Text className="ml-3 text-sm text-neutral-500 dark:text-neutral-400">Finding trailer on YouTube...</Text>
+            </View>
+          ) : null}
+          {vm.trailerStatus === 'error' ? (
+            <View className="items-center rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900 p-4">
+              <Text className="text-center text-sm text-neutral-700 dark:text-neutral-300">{vm.trailerError}</Text>
+              <Button title="Try again" icon="refresh" variant="ghost" className="mt-3" onPress={vm.retryTrailer} />
+            </View>
+          ) : null}
+          {vm.trailerStatus === 'ready' && vm.trailer ? (
+            <Pressable
+              onPress={vm.openTrailer}
+              accessibilityLabel={`Play trailer: ${vm.trailer.title}`}
+              className="overflow-hidden rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900"
+            >
+              <View>
+                <Image source={{ uri: vm.trailer.thumbnail }} style={{ width: '100%', aspectRatio: 16 / 9 }} />
+                <View className="absolute inset-0 items-center justify-center">
+                  <View className="h-14 w-14 items-center justify-center rounded-full bg-red-600">
+                    <Icon name="play" size={28} color="#ffffff" />
+                  </View>
+                </View>
+              </View>
+              <View className="p-3">
+                <Text numberOfLines={2} className="font-semibold text-neutral-900 dark:text-neutral-100">
+                  {vm.trailer.title}
+                </Text>
+                <Text className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                  {vm.trailer.channel} · YouTube
+                </Text>
+              </View>
+            </Pressable>
+          ) : null}
         </View>
       </ScrollView>
 
