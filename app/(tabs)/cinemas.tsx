@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { Icon, IconName } from '../../src/components/Icon';
 import { ErrorState, Loading } from '../../src/components/LoadState';
-import { Screen } from '../../src/components/Screen';
+import { Screen, TAB_BAR_SPACE } from '../../src/components/Screen';
 import { Amenity } from '../../src/models/types';
 import { useColors } from '../../src/theme';
 import { useCinemasViewModel } from '../../src/viewmodels/useCinemaViewModels';
@@ -81,6 +81,7 @@ export default function CinemasScreen() {
               </Text>
             </Pressable>
           ))}
+          <View style={{ height: TAB_BAR_SPACE }} />
         </ScrollView>
       ) : null}
     </Screen>

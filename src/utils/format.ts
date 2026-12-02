@@ -1,6 +1,10 @@
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+export function scoreLabel(movie: { score: number }): string {
+  return movie.score > 0 ? movie.score.toFixed(1) : 'New';
+}
+
 export function formatMoney(amount: number): string {
   return `${amount} EGP`;
 }

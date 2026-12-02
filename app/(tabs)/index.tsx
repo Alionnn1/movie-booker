@@ -1,22 +1,24 @@
 import React from 'react';
-import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
+import { FlatList, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Button } from '../../src/components/Button';
 import { Chip } from '../../src/components/Chip';
 import { Icon } from '../../src/components/Icon';
 import { ErrorState, Loading } from '../../src/components/LoadState';
 import { PosterCard } from '../../src/components/PosterCard';
-import { Screen } from '../../src/components/Screen';
+import { Screen, TAB_BAR_SPACE } from '../../src/components/Screen';
 import { SectionTitle } from '../../src/components/SectionTitle';
 import { useAuth } from '../../src/context/AuthContext';
 import { useColors } from '../../src/theme';
-import { initials } from '../../src/utils/format';
+import { initials, scoreLabel } from '../../src/utils/format';
 import { useHomeViewModel } from '../../src/viewmodels/useCatalogViewModels';
+import { useMovieImages } from '../../src/viewmodels/useMovieImages';
 
 export default function HomeScreen() {
   const colors = useColors();
   const { user } = useAuth();
   const { featured, nowShowing, comingSoon, genres, status, error, retry } = useHomeViewModel();
+  const featuredImages = useMovieImages(featured?.tmdbId);
   const firstName = user?.name.split(' ')[0] ?? 'there';
 
   return (
@@ -48,17 +50,28 @@ export default function HomeScreen() {
             {featured ? (
               <View className="mx-4 mb-6">
                 <View style={{ backgroundColor: featured.color }} className="overflow-hidden rounded-3xl p-5">
-                  <Text className="absolute -right-2 -top-6 text-[120px] font-black text-white/15">
-                    {featured.title.charAt(0)}
-                  </Text>
-                  <Text className="text-xs font-semibold uppercase tracking-widest text-white/80">Top rated now</Text>
+                  {featuredImages.backdrop ? (
+                    <>
+                      <Image
+                        source={{ uri: featuredImages.backdrop }}
+                        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+                        resizeMode="cover"
+                      />
+                      <View className="absolute inset-0 bg-black/50" />
+                    </>
+                  ) : (
+                    <Text className="absolute -right-2 -top-6 text-[120px] font-black text-white/15">
+                      {featured.title.charAt(0)}
+                    </Text>
+                  )}
+                  <Text className="text-xs font-semibold uppercase tracking-widest text-white/80">Featured now</Text>
                   <Text className="mt-2 text-3xl font-black text-white">{featured.title}</Text>
                   <Text className="mt-1 text-sm text-white/80">
                     {featured.genres.join(' · ')} · {featured.durationMin} min
                   </Text>
                   <View className="mt-4 flex-row items-center">
                     <Icon name="star" size={16} color={colors.star} />
-                    <Text className="ml-1 font-semibold text-white">{featured.score.toFixed(1)}</Text>
+                    <Text className="ml-1 font-semibold text-white">{scoreLabel(featured)}</Text>
                   </View>
                   <Button
                     title="Book tickets"
@@ -126,6 +139,7 @@ export default function HomeScreen() {
             ))}
           </>
         ) : null}
+        <View style={{ height: TAB_BAR_SPACE }} />
       </ScrollView>
     </Screen>
   );

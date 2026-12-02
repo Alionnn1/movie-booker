@@ -18,6 +18,7 @@ interface AuthContextValue {
   signIn: (email: string, password: string) => Promise<AuthResult>;
   register: (input: RegisterInput) => Promise<AuthResult>;
   signOut: () => Promise<void>;
+  updateProfile: (name: string, phone: string) => Promise<AuthResult>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -77,9 +78,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const updateProfile = useCallback(
+    async (name: string, phone: string): Promise<AuthResult> => {
+      if (!user) return { ok: false, error: 'Please sign in again.' };
+      if (name.trim().length < 2) return { ok: false, error: 'Enter your full name.' };
+      if (!isPhone(phone)) return { ok: false, error: 'Enter a valid phone number.' };
+      const cleanName = name.trim();
+      const cleanPhone = phone.replace(/\s/g, '');
+      try {
+        await authRepository.updateProfile(user.id, cleanName, cleanPhone);
+        setUser({ ...user, name: cleanName, phone: cleanPhone });
+        return { ok: true };
+      } catch (e) {
+        return toResult(e);
+      }
+    },
+    [user],
+  );
+
   const value = useMemo(
-    () => ({ user, loading, signIn, register, signOut }),
-    [user, loading, signIn, register, signOut],
+    () => ({ user, loading, signIn, register, signOut, updateProfile }),
+    [user, loading, signIn, register, signOut, updateProfile],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

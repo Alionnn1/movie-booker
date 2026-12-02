@@ -5,9 +5,10 @@ import { Chip } from '../../src/components/Chip';
 import { Icon } from '../../src/components/Icon';
 import { ErrorState, Loading } from '../../src/components/LoadState';
 import { Poster } from '../../src/components/PosterCard';
-import { Screen } from '../../src/components/Screen';
+import { Screen, TAB_BAR_SPACE } from '../../src/components/Screen';
 import { Genre, GENRES } from '../../src/models/types';
 import { useColors } from '../../src/theme';
+import { scoreLabel } from '../../src/utils/format';
 import { useSearchViewModel } from '../../src/viewmodels/useCatalogViewModels';
 
 export default function SearchScreen() {
@@ -94,9 +95,7 @@ export default function SearchScreen() {
                     {m.status === 'now_showing' ? (
                       <>
                         <Icon name="star" size={14} color={colors.star} />
-                        <Text className="ml-1 text-xs text-neutral-700 dark:text-neutral-300">
-                          {m.score.toFixed(1)}
-                        </Text>
+                        <Text className="ml-1 text-xs text-neutral-700 dark:text-neutral-300">{scoreLabel(m)}</Text>
                         <Text className="ml-3 text-xs text-red-600 dark:text-red-500">
                           {vm.cinemaCount(m.id)} cinemas showing
                         </Text>
@@ -112,6 +111,7 @@ export default function SearchScreen() {
               </Pressable>
             ))
           )}
+          <View style={{ height: TAB_BAR_SPACE }} />
         </ScrollView>
       ) : null}
     </Screen>

@@ -4,7 +4,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { Button } from '../../src/components/Button';
 import { Icon } from '../../src/components/Icon';
 import { ErrorState, Loading } from '../../src/components/LoadState';
-import { Screen } from '../../src/components/Screen';
+import { Screen, TAB_BAR_SPACE } from '../../src/components/Screen';
 import { Booking } from '../../src/models/types';
 import { useColors } from '../../src/theme';
 import { formatDateTime, formatMoney } from '../../src/utils/format';
@@ -122,28 +122,49 @@ export default function TicketsScreen() {
               </View>
             </Pressable>
           ))}
+          <View style={{ height: TAB_BAR_SPACE }} />
         </ScrollView>
       ) : null}
 
-      <Modal visible={vm.openTicket !== null} transparent animationType="fade" onRequestClose={vm.closeTicket}>
-        <View className="flex-1 items-center justify-center bg-black/60 px-6">
-          {vm.openTicket ? (
-            <View className="w-full items-center rounded-3xl bg-white p-6">
-              <Text className="text-center text-lg font-black text-neutral-900">{vm.openTicket.movieTitle}</Text>
-              <Text className="mt-1 text-center text-sm text-neutral-600">
-                {vm.openTicket.cinemaName} · {vm.openTicket.screenName}
-              </Text>
-              <Text className="text-center text-sm text-neutral-600">{formatDateTime(vm.openTicket.startsAt)}</Text>
-              <View className="my-5 rounded-2xl bg-white p-3">
-                <QRCode value={vm.qrValue} size={200} />
-              </View>
-              <Text className="text-sm font-semibold text-neutral-900">Seats {vm.openTicket.seats.join(', ')}</Text>
-              <Text className="mt-1 text-xs text-neutral-500">Show this code at the cinema entrance</Text>
-              <Button title="Close" variant="secondary" className="mt-5 w-full" onPress={vm.closeTicket} />
-            </View>
-          ) : null}
-        </View>
-      </Modal>
+      {vm.openTicket ? (
+        <Modal visible transparent animationType="fade" onRequestClose={vm.closeTicket}>
+          <Pressable
+            onPress={vm.closeTicket}
+            style={{
+              flex: 1,
+              alignItems: 'center',
+              justifyContent: 'center',
+              paddingHorizontal: 24,
+              backgroundColor: 'rgba(0,0,0,0.6)',
+            }}
+          >
+            {vm.openTicket ? (
+              <Pressable
+                onPress={() => undefined}
+                style={{
+                  width: '100%',
+                  alignItems: 'center',
+                  borderRadius: 24,
+                  backgroundColor: '#ffffff',
+                  padding: 24,
+                }}
+              >
+                <Text className="text-center text-lg font-black text-neutral-900">{vm.openTicket.movieTitle}</Text>
+                <Text className="mt-1 text-center text-sm text-neutral-600">
+                  {vm.openTicket.cinemaName} · {vm.openTicket.screenName}
+                </Text>
+                <Text className="text-center text-sm text-neutral-600">{formatDateTime(vm.openTicket.startsAt)}</Text>
+                <View className="my-5 rounded-2xl bg-white p-3">
+                  <QRCode value={vm.qrValue} size={200} />
+                </View>
+                <Text className="text-sm font-semibold text-neutral-900">Seats {vm.openTicket.seats.join(', ')}</Text>
+                <Text className="mt-1 text-xs text-neutral-500">Show this code at the cinema entrance</Text>
+                <Button title="Close" variant="secondary" className="mt-5 w-full" onPress={vm.closeTicket} />
+              </Pressable>
+            ) : null}
+          </Pressable>
+        </Modal>
+      ) : null}
     </Screen>
   );
 }
