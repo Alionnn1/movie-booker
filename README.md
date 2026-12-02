@@ -1,50 +1,80 @@
-# Movie Booker – Phase 1 (UI implementation)
+# Movie Booker
 
-React Native + Expo (Expo Router) + NativeWind. One app to search a movie across all cinemas, pick the screen and showtime, choose seats and book.
+Movie Booker is a cinema booking app built with React Native and Expo (Expo Router + NativeWind) for the Mobile Development course at The British University in Egypt. Users can search movies across all cinemas, choose a cinema, screen and showtime, pick seats, pay, and get a QR ticket.
 
-## Run it
+## Features
 
-If your lab project already has Expo, Expo Router and NativeWind set up (Lab 03), copy the `app/` and `src/` folders into it (replace the default `app/` files) and add the two extra packages below. Otherwise:
+- Sign in and register with **Supabase Authentication**
+- Movies, cinemas, showtimes, bookings and seats stored in **Supabase** (cloud database)
+- Real movie posters from the **TMDB API** and trailers from the **YouTube Data API**
+- Seat map with Standard, Premium and VIP seats (max 8 per booking) and taken seats shown live
+- Payment form with validation (card, mobile wallet, Fawry)
+- QR ticket after payment, booking history and cancellation
+- **Camera QR scanner** to check a ticket at the cinema entrance
+- Profile: edit name and phone, notifications, language, payment methods, help
+- Light and dark theme, floating glass tab bar
+- Unit tests with Jest
+
+## Architecture
+
+MVVM:
+
+- `app/` – screens (Views)
+- `src/viewmodels/` – one hook per screen with its state and rules (ViewModels)
+- `src/context/` – shared state (signed-in user, booking in progress)
+- `src/services/` – the only place that talks to Supabase, YouTube and TMDB
+- `src/models/`, `src/utils/` – types and pure helper functions
+
+## Setup
+
+1. Install the packages:
+   ```bash
+   npm install
+   ```
+2. Create a free Supabase project. In **SQL Editor**, run the files in the `supabase/` folder in this order:
+   `schema.sql`, `seed.sql`, `grants.sql`, `movie_views.sql`, `verify_ticket.sql`, `real_movies.sql`.
+   In **Authentication → Sign In / Providers → Email**, turn off **Confirm email**.
+3. Copy `.env.example` to `.env.local` and fill in your own keys:
+   ```
+   EXPO_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
+   EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-public-key
+   EXPO_PUBLIC_YOUTUBE_API_KEY=your-youtube-api-key
+   EXPO_PUBLIC_TMDB_API_KEY=your-tmdb-api-key
+   ```
+   `.env.local` is ignored by Git. Never commit real keys.
+4. Start the app and open it in Expo Go:
+   ```bash
+   npx expo start --clear
+   ```
+
+## Tests
 
 ```bash
-npx create-expo-app@latest movie-booker      # default template (Expo Router)
-cd movie-booker
-npx expo install nativewind react-native-reanimated react-native-safe-area-context react-native-svg @expo/vector-icons
-npm install tailwindcss@3 react-native-qrcode-svg
-# copy this folder's app/, src/, global.css, tailwind.config.js, babel.config.js, metro.config.js, nativewind-env.d.ts
-npx expo start
+npm test -- --verbose
 ```
 
-Open it with Expo Go (phone) or the Android emulator. Sign in with any email and a password of 6+ characters.
+Three test files in `__tests__/` check the movie search filter, the seat map and price total, and form validation.
 
-## Screens (12 + Sign In and Register)
+## Screens
 
-| # | Screen | File | Owner |
-|---|--------|------|-------|
-| 1 | Home | `app/(tabs)/index.tsx` | Ziad Sameh |
-| 2 | Search | `app/(tabs)/search.tsx` | Ziad Sameh |
-| 3 | Movie Details | `app/movie/[id].tsx` | Ziad Sameh |
-| 4 | Cinemas | `app/(tabs)/cinemas.tsx` | Zeyad Ashraf |
-| 5 | Cinema Details | `app/cinema/[id].tsx` | Zeyad Ashraf |
-| 6 | Showtimes | `app/showtimes/[movieId].tsx` | Zeyad Ashraf |
-| 7 | Seat Selection | `app/seats/[showtimeId].tsx` | Ammar Yasser |
-| 8 | Booking Summary | `app/summary.tsx` | Ammar Yasser |
-| 9 | Payment | `app/payment.tsx` | Ammar Yasser |
-| 10 | Booking Confirmation (QR) | `app/confirmation.tsx` | Nancy Mohamed |
-| 11 | My Tickets | `app/(tabs)/tickets.tsx` | Nancy Mohamed |
-| 12 | Profile | `app/(tabs)/profile.tsx` | Nancy Mohamed |
-| – | Sign In, Register (not counted) | `app/sign-in.tsx`, `app/register.tsx` | Shared |
+| # | Screen | File |
+|---|--------|------|
+| 1 | Home | `app/(tabs)/index.tsx` |
+| 2 | Search | `app/(tabs)/search.tsx` |
+| 3 | Movie Details | `app/movie/[id].tsx` |
+| 4 | Cinemas | `app/(tabs)/cinemas.tsx` |
+| 5 | Cinema Details | `app/cinema/[id].tsx` |
+| 6 | Showtimes | `app/showtimes/[movieId].tsx` |
+| 7 | Seat Selection | `app/seats/[showtimeId].tsx` |
+| 8 | Booking Summary | `app/summary.tsx` |
+| 9 | Payment | `app/payment.tsx` |
+| 10 | Booking Confirmation | `app/confirmation.tsx` |
+| 11 | My Tickets | `app/(tabs)/tickets.tsx` |
+| 12 | Profile | `app/(tabs)/profile.tsx` |
+| – | Sign In, Register | `app/sign-in.tsx`, `app/register.tsx` |
+| – | Scan Ticket | `app/scan.tsx` |
+| – | Profile settings | `app/settings/` |
 
-## Architecture: MVVM
+## Team
 
-```
-app/            Views      – screens only: layout and styling, no business logic
-src/viewmodels  ViewModels – hooks that hold screen state and call the repository
-src/context     Shared state (signed-in user, booking in progress, bookings)
-src/services    Repository – the only place that reads data
-src/models      Models     – TypeScript types
-src/data        Phase 1 sample data (fictional)
-src/components  Reusable UI pieces
-```
-
-
+Ziad Sameh (233802), Zeyad Ashraf (245975), Ammar Yasser (240607), Nancy Mohamed (241001).
