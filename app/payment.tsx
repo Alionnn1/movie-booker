@@ -22,8 +22,15 @@ export default function PaymentScreen() {
 
   return (
     <Screen>
-      <Header title="Payment" subtitle={vm.movie ? `${vm.movie.title} · ${vm.draft?.seats.length ?? 0} seats` : undefined} />
-      <ScrollView contentContainerClassName="px-4 pb-6" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <Header
+        title="Payment"
+        subtitle={vm.movie ? `${vm.movie.title} · ${vm.draft?.seats.length ?? 0} seats` : undefined}
+      />
+      <ScrollView
+        contentContainerClassName="px-4 pb-6"
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <Text className="mb-3 text-lg font-bold text-neutral-900 dark:text-neutral-100">Payment method</Text>
         {METHODS.map((m) => {
           const active = vm.method === m.id;
@@ -32,7 +39,9 @@ export default function PaymentScreen() {
               key={m.id}
               onPress={() => vm.setMethod(m.id)}
               className={`mb-3 flex-row items-center rounded-2xl border p-4 ${
-                active ? 'border-red-600 bg-neutral-100 dark:bg-neutral-900' : 'border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900'
+                active
+                  ? 'border-red-600 bg-neutral-100 dark:bg-neutral-900'
+                  : 'border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900'
               }`}
             >
               <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-neutral-200 dark:bg-neutral-800">
@@ -42,7 +51,9 @@ export default function PaymentScreen() {
                 <Text className="font-semibold text-neutral-900 dark:text-neutral-100">{m.label}</Text>
                 <Text className="text-xs text-neutral-500 dark:text-neutral-400">{m.hint}</Text>
               </View>
-              <View className={`h-5 w-5 items-center justify-center rounded-full border-2 ${active ? 'border-red-600' : 'border-neutral-400 dark:border-neutral-600'}`}>
+              <View
+                className={`h-5 w-5 items-center justify-center rounded-full border-2 ${active ? 'border-red-600' : 'border-neutral-400 dark:border-neutral-600'}`}
+              >
                 {active ? <View className="h-2.5 w-2.5 rounded-full bg-red-600" /> : null}
               </View>
             </Pressable>
@@ -108,7 +119,20 @@ export default function PaymentScreen() {
           <Text className="text-neutral-500 dark:text-neutral-400">Total to pay</Text>
           <Text className="text-xl font-black text-red-600 dark:text-red-500">{formatMoney(vm.total)}</Text>
         </View>
-        <Button title={`Pay ${formatMoney(vm.total)}`} icon="lock-closed-outline" onPress={vm.pay} disabled={!vm.draft} />
+        {vm.payError ? (
+          <View className="mb-3 rounded-xl border border-red-300 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950">
+            <Text className="text-sm text-red-700 dark:text-red-400">{vm.payError}</Text>
+            {vm.seatTaken ? (
+              <Button title="Choose other seats" variant="ghost" className="mt-2" onPress={vm.backToSeats} />
+            ) : null}
+          </View>
+        ) : null}
+        <Button
+          title={vm.busy ? 'Processing payment...' : `Pay ${formatMoney(vm.total)}`}
+          icon="lock-closed-outline"
+          onPress={vm.pay}
+          disabled={!vm.draft || vm.busy}
+        />
       </View>
     </Screen>
   );
