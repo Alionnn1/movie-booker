@@ -7,12 +7,15 @@ import { ErrorState, Loading } from '../../src/components/LoadState';
 import { Screen } from '../../src/components/Screen';
 import { useColors } from '../../src/theme';
 import { useMovieDetailsViewModel } from '../../src/viewmodels/useCatalogViewModels';
+import { useMovieImages } from '../../src/viewmodels/useMovieImages';
+import { scoreLabel } from '../../src/utils/format';
 
 export default function MovieDetailsScreen() {
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const vm = useMovieDetailsViewModel(id);
   const { movie, isBookable, cinemaCount, status, error, retry } = vm;
+  const images = useMovieImages(movie?.tmdbId);
 
   if (status !== 'ready') {
     return (
@@ -40,8 +43,21 @@ export default function MovieDetailsScreen() {
   return (
     <Screen>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="pb-28">
-        <View style={{ backgroundColor: movie.color }} className="h-52 justify-end overflow-hidden px-4 pb-5">
-          <Text className="absolute -right-3 top-4 text-[200px] font-black text-white/15">{movie.title.charAt(0)}</Text>
+        <View style={{ backgroundColor: movie.color }} className="h-64 justify-end overflow-hidden px-4 pb-5">
+          {images.backdrop || images.poster ? (
+            <>
+              <Image
+                source={{ uri: (images.backdrop ?? images.poster) as string }}
+                style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+                resizeMode="cover"
+              />
+              <View className="absolute inset-0 bg-black/45" />
+            </>
+          ) : (
+            <Text className="absolute -right-3 top-4 text-[200px] font-black text-white/15">
+              {movie.title.charAt(0)}
+            </Text>
+          )}
           <Pressable
             onPress={() => router.back()}
             accessibilityLabel="Go back"
@@ -58,7 +74,7 @@ export default function MovieDetailsScreen() {
             <View className="items-center">
               <Icon name="star" size={18} color={colors.star} />
               <Text className="mt-1 font-bold text-neutral-900 dark:text-neutral-100">
-                {isBookable ? movie.score.toFixed(1) : '–'}
+                {isBookable ? scoreLabel(movie) : '–'}
               </Text>
               <Text className="text-xs text-neutral-500 dark:text-neutral-400">Score</Text>
             </View>

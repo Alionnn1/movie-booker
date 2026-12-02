@@ -40,7 +40,7 @@ export interface ShowtimeItem {
 }
 
 const MOVIE_COLUMNS =
-  'id, title, genres, duration_min, age_rating, score, release_year, release_label, language, director, cast_members, synopsis, color, status';
+  'id, title, genres, duration_min, age_rating, score, release_year, release_label, language, director, cast_members, synopsis, color, status, tmdb_id';
 const SHOWTIME_SELECT = `id, movie_id, cinema_id, screen_id, starts_at, price_standard, price_premium, price_vip,
   screens (id, cinema_id, name, format, rows, seats_per_row),
   cinemas (id, name, area, address, amenities),

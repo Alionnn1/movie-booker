@@ -18,10 +18,11 @@ interface MovieRow {
   synopsis: string;
   color: string;
   status: string;
+  tmdb_id?: number | null;
 }
 
 const MOVIE_COLUMNS =
-  'id, title, genres, duration_min, age_rating, score, release_year, release_label, language, director, cast_members, synopsis, color, status';
+  'id, title, genres, duration_min, age_rating, score, release_year, release_label, language, director, cast_members, synopsis, color, status, tmdb_id';
 
 export function toMovie(row: MovieRow): Movie {
   return {
@@ -39,6 +40,7 @@ export function toMovie(row: MovieRow): Movie {
     synopsis: row.synopsis,
     color: row.color,
     status: row.status as MovieStatus,
+    tmdbId: row.tmdb_id ?? null,
   };
 }
 

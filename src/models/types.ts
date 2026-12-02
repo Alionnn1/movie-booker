@@ -1,21 +1,6 @@
-export type Genre =
-  | 'Action'
-  | 'Comedy'
-  | 'Drama'
-  | 'Horror'
-  | 'Sci-Fi'
-  | 'Animation'
-  | 'Romance';
+export type Genre = 'Action' | 'Comedy' | 'Drama' | 'Horror' | 'Sci-Fi' | 'Animation' | 'Romance';
 
-export const GENRES: Genre[] = [
-  'Action',
-  'Comedy',
-  'Drama',
-  'Horror',
-  'Sci-Fi',
-  'Animation',
-  'Romance',
-];
+export const GENRES: Genre[] = ['Action', 'Comedy', 'Drama', 'Horror', 'Sci-Fi', 'Animation', 'Romance'];
 
 export type MovieStatus = 'now_showing' | 'coming_soon';
 
@@ -34,6 +19,7 @@ export interface Movie {
   synopsis: string;
   color: string;
   status: MovieStatus;
+  tmdbId?: number | null;
 }
 
 export interface Cinema {

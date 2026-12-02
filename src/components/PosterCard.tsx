@@ -1,7 +1,9 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { Movie } from '../models/types';
 import { useColors } from '../theme';
+import { scoreLabel } from '../utils/format';
+import { useMovieImages } from '../viewmodels/useMovieImages';
 import { Icon } from './Icon';
 
 interface PosterProps {
@@ -10,6 +12,22 @@ interface PosterProps {
 }
 
 export function Poster({ movie, size = 'large' }: PosterProps) {
+  const { poster } = useMovieImages(movie.tmdbId);
+
+  if (poster) {
+    return (
+      <View
+        className={`aspect-[2/3] overflow-hidden rounded-2xl bg-neutral-200 dark:bg-neutral-800 ${size === 'small' ? 'w-16' : 'w-full'}`}
+      >
+        <Image
+          source={{ uri: poster }}
+          style={{ width: '100%', height: '100%' }}
+          accessibilityLabel={`${movie.title} poster`}
+        />
+      </View>
+    );
+  }
+
   return (
     <View
       style={{ backgroundColor: movie.color }}
@@ -46,7 +64,7 @@ export function PosterCard({ movie, onPress }: PosterCardProps) {
       <Poster movie={movie} />
       <View className="mt-2 flex-row items-center">
         <Icon name="star" size={14} color={colors.star} />
-        <Text className="ml-1 text-xs text-neutral-700 dark:text-neutral-300">{movie.score.toFixed(1)}</Text>
+        <Text className="ml-1 text-xs text-neutral-700 dark:text-neutral-300">{scoreLabel(movie)}</Text>
         <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">{movie.durationMin} min</Text>
       </View>
     </Pressable>
