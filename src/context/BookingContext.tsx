@@ -1,8 +1,9 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Booking, PaymentMethod, Seat } from '../models/types';
 import { BookingError, createBooking } from '../services/bookingApi';
 import { ShowtimeItem } from '../services/cinemaCatalog';
-import { getSeedBookings } from '../services/movieRepository';
+import { cancelBookingRemote, fetchMyBookings } from '../services/ticketApi';
+import { useAuth } from './AuthContext';
 import { bookingTotal, SERVICE_FEE_PER_SEAT } from '../utils/seats';
 
 export { SERVICE_FEE_PER_SEAT };
@@ -20,15 +21,48 @@ interface BookingContextValue {
   lastBooking: Booking | null;
   setDraft: (item: ShowtimeItem, seats: Seat[]) => void;
   confirmBooking: (method: PaymentMethod) => Promise<ConfirmResult>;
-  cancelBooking: (id: string) => void;
+  cancelBooking: (id: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  bookingsStatus: 'loading' | 'ready' | 'error';
+  bookingsError: string | null;
+  reloadBookings: () => void;
 }
 
 const BookingContext = createContext<BookingContextValue | null>(null);
 
 export function BookingProvider({ children }: { children: React.ReactNode }) {
   const [draft, setDraftState] = useState<Draft | null>(null);
-  const [bookings, setBookings] = useState<Booking[]>(() => getSeedBookings());
+  const { user } = useAuth();
+  const [bookings, setBookings] = useState<Booking[]>([]);
   const [lastBooking, setLastBooking] = useState<Booking | null>(null);
+  const [bookingsStatus, setBookingsStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [bookingsError, setBookingsError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!user) {
+      setBookings([]);
+      setLastBooking(null);
+      return;
+    }
+    let active = true;
+    setBookingsStatus('loading');
+    fetchMyBookings()
+      .then((list) => {
+        if (!active) return;
+        setBookings(list);
+        setBookingsStatus('ready');
+      })
+      .catch((e: unknown) => {
+        if (!active) return;
+        setBookingsError(e instanceof Error ? e.message : 'Could not load your tickets.');
+        setBookingsStatus('error');
+      });
+    return () => {
+      active = false;
+    };
+  }, [user, attempt]);
+
+  const reloadBookings = useCallback(() => setAttempt((n) => n + 1), []);
 
   const setDraft = useCallback((item: ShowtimeItem, seats: Seat[]) => {
     setDraftState({ item, seats });
@@ -72,13 +106,39 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     [draft],
   );
 
-  const cancelBooking = useCallback((id: string) => {
-    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status: 'cancelled' } : b)));
+  const cancelBooking = useCallback(async (id: string) => {
+    try {
+      await cancelBookingRemote(id);
+      setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status: 'cancelled' } : b)));
+      return { ok: true } as const;
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : 'Could not cancel the booking.' } as const;
+    }
   }, []);
 
   const value = useMemo(
-    () => ({ draft, bookings, lastBooking, setDraft, confirmBooking, cancelBooking }),
-    [draft, bookings, lastBooking, setDraft, confirmBooking, cancelBooking],
+    () => ({
+      draft,
+      bookings,
+      lastBooking,
+      setDraft,
+      confirmBooking,
+      cancelBooking,
+      bookingsStatus,
+      bookingsError,
+      reloadBookings,
+    }),
+    [
+      draft,
+      bookings,
+      lastBooking,
+      setDraft,
+      confirmBooking,
+      cancelBooking,
+      bookingsStatus,
+      bookingsError,
+      reloadBookings,
+    ],
   );
   return <BookingContext.Provider value={value}>{children}</BookingContext.Provider>;
 }

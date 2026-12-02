@@ -1,3 +1,4 @@
+import { Booking, PaymentMethod } from '../models/types';
 import { supabase } from './supabase';
 
 export interface ScannedTicket {
@@ -73,4 +74,79 @@ export async function checkTicket(ticket: ScannedTicket): Promise<TicketCheck> {
     startsAt: String(row.starts_at),
     seats: row.seats as string[],
   };
+}
+
+export function ticketQrValue(booking: Pick<Booking, 'id' | 'showtimeId' | 'seats'>): string {
+  return JSON.stringify({ id: booking.id, showtime: booking.showtimeId, seats: booking.seats });
+}
+
+interface BookingRow {
+  id: string;
+  showtime_id: string;
+  seats: string[];
+  total: number | string;
+  payment_method: string;
+  status: string;
+  created_at: string;
+  showtimes: {
+    starts_at: string;
+    movies: { id: string; title: string; color: string };
+    cinemas: { name: string };
+    screens: { name: string };
+  };
+}
+
+function toBooking(row: BookingRow): Booking {
+  return {
+    id: row.id,
+    showtimeId: row.showtime_id,
+    movieId: row.showtimes.movies.id,
+    movieTitle: row.showtimes.movies.title,
+    posterColor: row.showtimes.movies.color,
+    cinemaName: row.showtimes.cinemas.name,
+    screenName: row.showtimes.screens.name,
+    startsAt: row.showtimes.starts_at,
+    seats: row.seats,
+    total: Number(row.total),
+    paymentMethod: row.payment_method as PaymentMethod,
+    status: row.status === 'cancelled' ? 'cancelled' : 'confirmed',
+    createdAt: row.created_at,
+  };
+}
+
+function ticketFail(message: string | undefined, fallback: string): never {
+  const text = (message ?? '').toLowerCase();
+  if (text.includes('fetch') || text.includes('network')) {
+    throw new TicketError('No internet connection. Check your connection and try again.');
+  }
+  throw new TicketError(fallback);
+}
+
+export async function fetchMyBookings(): Promise<Booking[]> {
+  try {
+    const { data, error } = await supabase
+      .from('bookings')
+      .select(
+        'id, showtime_id, seats, total, payment_method, status, created_at, showtimes (starts_at, movies (id, title, color), cinemas (name), screens (name))',
+      )
+      .order('created_at', { ascending: false });
+    if (error) ticketFail(error.message, 'Could not load your tickets. Please try again.');
+    return (data as unknown as BookingRow[]).map(toBooking);
+  } catch (e) {
+    if (e instanceof TicketError) throw e;
+    ticketFail(e instanceof Error ? e.message : String(e), 'Could not load your tickets. Please try again.');
+  }
+}
+
+export async function cancelBookingRemote(bookingId: string): Promise<void> {
+  try {
+    const { error } = await supabase.rpc('cancel_booking', { p_booking_id: bookingId });
+    if (error) {
+      if (error.message.includes('already cancelled')) throw new TicketError('This booking is already cancelled.');
+      ticketFail(error.message, 'Could not cancel the booking. Please try again.');
+    }
+  } catch (e) {
+    if (e instanceof TicketError) throw e;
+    ticketFail(e instanceof Error ? e.message : String(e), 'Could not cancel the booking. Please try again.');
+  }
 }
