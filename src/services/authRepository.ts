@@ -18,7 +18,8 @@ function friendlyMessage(raw: string): string {
   if (text.includes('email not confirmed')) return 'Please confirm your email before signing in.';
   if (text.includes('password should be')) return 'Password must be at least 6 characters.';
   if (text.includes('rate limit')) return 'Too many attempts. Please wait a minute and try again.';
-  if (text.includes('email address') && text.includes('invalid')) return 'This email address is not accepted. Try another one.';
+  if (text.includes('email address') && text.includes('invalid'))
+    return 'This email address is not accepted. Try another one.';
   if (text.includes('signups not allowed')) return 'New accounts are turned off in Supabase.';
   if (text.includes('network') || text.includes('fetch'))
     return 'No internet connection. Check your connection and try again.';
@@ -95,4 +96,12 @@ export function onSignedOut(callback: () => void): () => void {
     if (event === 'SIGNED_OUT') callback();
   });
   return () => data.subscription.unsubscribe();
+}
+
+export function updateProfile(id: string, name: string, phone: string): Promise<void> {
+  return run(async () => {
+    const { error } = await supabase.from('profiles').update({ name, phone }).eq('id', id);
+    if (error) throw new AuthError(friendlyMessage(error.message));
+    await supabase.auth.updateUser({ data: { name, phone } });
+  });
 }

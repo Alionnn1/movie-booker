@@ -1,21 +1,21 @@
 import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { Href, router } from 'expo-router';
 import { Button } from '../../src/components/Button';
 import { Chip } from '../../src/components/Chip';
 import { Icon, IconName } from '../../src/components/Icon';
-import { Screen } from '../../src/components/Screen';
+import { Screen, TAB_BAR_SPACE } from '../../src/components/Screen';
 import { ThemePreference, useTheme } from '../../src/context/ThemeContext';
 import { useColors } from '../../src/theme';
 import { formatMoney, initials } from '../../src/utils/format';
 import { useProfileViewModel } from '../../src/viewmodels/useAccountViewModels';
 
-const MENU: { icon: IconName; label: string }[] = [
-  { icon: 'person-outline', label: 'Edit profile' },
-  { icon: 'card-outline', label: 'Payment methods' },
-  { icon: 'notifications-outline', label: 'Notifications' },
-  { icon: 'language-outline', label: 'Language' },
-  { icon: 'help-circle-outline', label: 'Help and support' },
+const MENU: { icon: IconName; label: string; route: Href }[] = [
+  { icon: 'person-outline', label: 'Edit profile', route: '/settings/edit' },
+  { icon: 'card-outline', label: 'Payment methods', route: '/settings/payment-methods' },
+  { icon: 'notifications-outline', label: 'Notifications', route: '/settings/notifications' },
+  { icon: 'language-outline', label: 'Language', route: '/settings/language' },
+  { icon: 'help-circle-outline', label: 'Help and support', route: '/settings/help' },
 ];
 
 const APPEARANCE: { value: ThemePreference; label: string }[] = [
@@ -79,6 +79,7 @@ export default function ProfileScreen() {
           {MENU.map((item, i) => (
             <Pressable
               key={item.label}
+              onPress={() => router.push(item.route)}
               className={`flex-row items-center px-4 py-4 ${i < MENU.length - 1 ? 'border-b border-neutral-200 dark:border-neutral-800' : ''}`}
             >
               <Icon name={item.icon} size={20} color={colors.accent} />
@@ -89,6 +90,7 @@ export default function ProfileScreen() {
         </View>
 
         <Button title="Sign out" icon="log-out-outline" variant="danger" onPress={logout} />
+        <View style={{ height: TAB_BAR_SPACE }} />
       </ScrollView>
     </Screen>
   );
