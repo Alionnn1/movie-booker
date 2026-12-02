@@ -1,66 +1,81 @@
 import { useCallback, useMemo, useState } from 'react';
 import { router } from 'expo-router';
-import { SERVICE_FEE_PER_SEAT, useBooking } from '../context/BookingContext';
-import { PaymentMethod, Seat, SeatCategory } from '../models/types';
+import { useBooking } from '../context/BookingContext';
+import { PaymentMethod, Seat } from '../models/types';
+import { fetchBookedSeats } from '../services/bookingApi';
+import { fetchShowtime, ShowtimeItem } from '../services/cinemaCatalog';
+import { bookingTotal, buildSeatMap, priceLines } from '../utils/seats';
 import {
-  getCinemaById,
-  getMovieById,
-  getScreenById,
-  getSeatMap,
-  getShowtimeById,
-} from '../services/movieRepository';
-import { isCardNumber, isCvv, isExpiry, minLength } from '../utils/validation';
+  formatCardNumber,
+  formatExpiry,
+  isCardNumber,
+  isCvv,
+  isExpiry,
+  minLength,
+  onlyDigits,
+} from '../utils/validation';
+import { useLoad } from './useLoad';
 
 export const MAX_SEATS = 8;
 
+export function toggleSeatSelection(
+  selected: string[],
+  seat: Seat,
+  max: number = MAX_SEATS,
+): { selected: string[]; notice: string | null } {
+  if (seat.status === 'booked') return { selected, notice: 'This seat is already taken.' };
+  if (selected.includes(seat.id)) return { selected: selected.filter((id) => id !== seat.id), notice: null };
+  if (selected.length >= max) return { selected, notice: `You can book up to ${max} seats at a time.` };
+  return { selected: [...selected, seat.id], notice: null };
+}
+
 export function useSeatSelectionViewModel(showtimeId: string | undefined) {
   const { setDraft } = useBooking();
-  const showtime = showtimeId ? getShowtimeById(showtimeId) : undefined;
-  const movie = showtime ? getMovieById(showtime.movieId) : undefined;
-  const cinema = showtime ? getCinemaById(showtime.cinemaId) : undefined;
-  const screen = showtime ? getScreenById(showtime.screenId) : undefined;
 
-  const rows: Seat[][] = useMemo(() => (showtime ? getSeatMap(showtime) : []), [showtime]);
+  const load = useCallback(async () => {
+    if (!showtimeId) return { item: null, booked: [] as string[] };
+    const [item, booked] = await Promise.all([fetchShowtime(showtimeId), fetchBookedSeats(showtimeId)]);
+    return { item, booked };
+  }, [showtimeId]);
+  const { data, status, error, retry } = useLoad(load, { item: null as ShowtimeItem | null, booked: [] as string[] });
+  const item = data.item;
+
+  const rows: Seat[][] = useMemo(
+    () => (item ? buildSeatMap(item.screen, item.showtime.prices, data.booked) : []),
+    [item, data.booked],
+  );
   const [selected, setSelected] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
 
   const toggleSeat = useCallback(
     (seat: Seat) => {
-      if (seat.status === 'booked') return;
-      if (selected.includes(seat.id)) {
-        setSelected(selected.filter((id) => id !== seat.id));
-        setNotice(null);
-        return;
-      }
-      if (selected.length >= MAX_SEATS) {
-        setNotice(`You can book up to ${MAX_SEATS} seats at a time.`);
-        return;
-      }
-      setNotice(null);
-      setSelected([...selected, seat.id]);
+      const next = toggleSeatSelection(selected, seat);
+      setSelected(next.selected);
+      setNotice(next.notice);
     },
     [selected],
   );
 
-  const selectedSeats = useMemo(
-    () => rows.flat().filter((s) => selected.includes(s.id)),
-    [rows, selected],
-  );
-  const subtotal = selectedSeats.reduce((sum, s) => sum + s.price, 0);
+  const selectedSeats = useMemo(() => rows.flat().filter((s) => selected.includes(s.id)), [rows, selected]);
+  const { subtotal } = bookingTotal(selectedSeats);
 
   const continueToSummary = useCallback(() => {
-    if (!showtime || selected.length === 0) return;
-    setDraft(showtime, selected, subtotal);
+    if (!item || selectedSeats.length === 0) return;
+    setDraft(item, selectedSeats);
     router.push('/summary');
-  }, [showtime, selected, subtotal, setDraft]);
+  }, [item, selectedSeats, setDraft]);
 
-  const categoryPrices: Record<SeatCategory, number> | undefined = showtime?.prices;
+  const refresh = useCallback(() => {
+    setSelected([]);
+    setNotice(null);
+    retry();
+  }, [retry]);
 
   return {
-    showtime,
-    movie,
-    cinema,
-    screen,
+    showtime: item?.showtime,
+    movie: item?.movie,
+    cinema: item?.cinema,
+    screen: item?.screen,
     rows,
     selected,
     selectedSeats,
@@ -69,40 +84,29 @@ export function useSeatSelectionViewModel(showtimeId: string | undefined) {
     toggleSeat,
     canContinue: selected.length > 0,
     continueToSummary,
-    categoryPrices,
+    categoryPrices: item?.showtime.prices,
+    status,
+    error,
+    retry: refresh,
   };
 }
 
 export function useSummaryViewModel() {
   const { draft } = useBooking();
-  const showtime = draft ? getShowtimeById(draft.showtimeId) : undefined;
-  const movie = showtime ? getMovieById(showtime.movieId) : undefined;
-  const cinema = showtime ? getCinemaById(showtime.cinemaId) : undefined;
-  const screen = showtime ? getScreenById(showtime.screenId) : undefined;
+  const item = draft?.item;
+  const lines = useMemo(() => (draft ? priceLines(draft.seats) : []), [draft]);
+  const { serviceFee, total } = bookingTotal(draft?.seats ?? []);
 
-  const lines = useMemo(() => {
-    if (!draft || !showtime) return [];
-    const seatMap = getSeatMap(showtime).flat();
-    const counts = new Map<SeatCategory, { seats: string[]; price: number }>();
-    draft.seats.forEach((id) => {
-      const seat = seatMap.find((s) => s.id === id);
-      if (!seat) return;
-      const entry = counts.get(seat.category) ?? { seats: [], price: seat.price };
-      entry.seats.push(seat.id);
-      counts.set(seat.category, entry);
-    });
-    return Array.from(counts.entries()).map(([category, v]) => ({
-      category,
-      seats: v.seats,
-      price: v.price,
-      amount: v.price * v.seats.length,
-    }));
-  }, [draft, showtime]);
-
-  const serviceFee = (draft?.seats.length ?? 0) * SERVICE_FEE_PER_SEAT;
-  const total = (draft?.subtotal ?? 0) + serviceFee;
-
-  return { draft, showtime, movie, cinema, screen, lines, serviceFee, total };
+  return {
+    draft: draft ? { seats: draft.seats.map((s) => s.id) } : null,
+    showtime: item?.showtime,
+    movie: item?.movie,
+    cinema: item?.cinema,
+    screen: item?.screen,
+    lines,
+    serviceFee,
+    total,
+  };
 }
 
 export interface CardForm {
@@ -112,31 +116,60 @@ export interface CardForm {
   cvv: string;
 }
 
+export function validateCard(card: CardForm): Partial<Record<keyof CardForm, string>> {
+  const errors: Partial<Record<keyof CardForm, string>> = {};
+  if (!isCardNumber(card.number)) errors.number = 'Enter the 16-digit card number.';
+  if (!minLength(card.name.trim(), 2)) errors.name = 'Enter the name on the card.';
+  if (!isExpiry(card.expiry)) errors.expiry = 'Use MM/YY (not expired).';
+  if (!isCvv(card.cvv)) errors.cvv = '3 or 4 digits.';
+  return errors;
+}
+
 export function usePaymentViewModel() {
-  const { confirmBooking } = useBooking();
+  const { confirmBooking, draft } = useBooking();
   const summary = useSummaryViewModel();
   const [method, setMethod] = useState<PaymentMethod>('card');
   const [card, setCard] = useState<CardForm>({ number: '', name: '', expiry: '', cvv: '' });
   const [errors, setErrors] = useState<Partial<Record<keyof CardForm, string>>>({});
+  const [busy, setBusy] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
+  const [seatTaken, setSeatTaken] = useState(false);
 
-  const setField = useCallback((key: keyof CardForm, value: string) => {
+  const setField = useCallback((key: keyof CardForm, raw: string) => {
+    const value =
+      key === 'number'
+        ? formatCardNumber(raw)
+        : key === 'expiry'
+          ? formatExpiry(raw)
+          : key === 'cvv'
+            ? onlyDigits(raw).slice(0, 4)
+            : raw;
     setCard((prev) => ({ ...prev, [key]: value }));
     setErrors((prev) => ({ ...prev, [key]: undefined }));
   }, []);
 
-  const pay = useCallback(() => {
+  const pay = useCallback(async () => {
+    if (busy) return;
     if (method === 'card') {
-      const next: Partial<Record<keyof CardForm, string>> = {};
-      if (!isCardNumber(card.number)) next.number = 'Enter the 16-digit card number.';
-      if (!minLength(card.name.trim(), 2)) next.name = 'Enter the name on the card.';
-      if (!isExpiry(card.expiry)) next.expiry = 'Use MM/YY (not expired).';
-      if (!isCvv(card.cvv)) next.cvv = '3 or 4 digits.';
+      const next = validateCard(card);
       setErrors(next);
       if (Object.keys(next).length > 0) return;
     }
-    const booking = confirmBooking(method);
-    if (booking) router.replace('/confirmation');
-  }, [method, card, confirmBooking]);
+    setBusy(true);
+    setPayError(null);
+    const result = await confirmBooking(method);
+    setBusy(false);
+    if (result.ok) {
+      router.replace('/confirmation');
+    } else {
+      setPayError(result.error);
+      setSeatTaken(result.seatTaken);
+    }
+  }, [busy, method, card, confirmBooking]);
 
-  return { ...summary, method, setMethod, card, setField, errors, pay };
+  const backToSeats = useCallback(() => {
+    if (draft) router.replace({ pathname: '/seats/[showtimeId]', params: { showtimeId: draft.item.showtime.id } });
+  }, [draft]);
+
+  return { ...summary, method, setMethod, card, setField, errors, pay, busy, payError, seatTaken, backToSeats };
 }

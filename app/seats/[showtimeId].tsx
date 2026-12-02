@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Button } from '../../src/components/Button';
 import { Header } from '../../src/components/Header';
+import { ErrorState, Loading } from '../../src/components/LoadState';
 import { Screen } from '../../src/components/Screen';
 import { SeatCategory } from '../../src/models/types';
 import { formatDateTime, formatMoney } from '../../src/utils/format';
@@ -24,6 +25,24 @@ export default function SeatSelectionScreen() {
   const { showtimeId } = useLocalSearchParams<{ showtimeId: string }>();
   const vm = useSeatSelectionViewModel(showtimeId);
 
+  if (vm.status !== 'ready' || !vm.showtime) {
+    return (
+      <Screen>
+        <Header title="Choose seats" />
+        {vm.status === 'loading' ? (
+          <Loading label="Loading seat map..." />
+        ) : (
+          <ErrorState
+            message={
+              vm.status === 'error' ? (vm.error ?? 'Could not load the seat map.') : 'This showtime was not found.'
+            }
+            onRetry={vm.retry}
+          />
+        )}
+      </Screen>
+    );
+  }
+
   return (
     <Screen>
       <Header
@@ -38,7 +57,9 @@ export default function SeatSelectionScreen() {
       <ScrollView contentContainerClassName="px-3 pb-6" showsVerticalScrollIndicator={false}>
         <View className="mb-6 mt-2 items-center">
           <View className="h-2 w-4/5 rounded-full bg-red-600/70" />
-          <Text className="mt-1 text-[10px] uppercase tracking-widest text-neutral-500 dark:text-neutral-400">Screen</Text>
+          <Text className="mt-1 text-[10px] uppercase tracking-widest text-neutral-500 dark:text-neutral-400">
+            Screen
+          </Text>
         </View>
 
         {vm.rows.map((row) => (
@@ -55,10 +76,16 @@ export default function SeatSelectionScreen() {
                     disabled={isBooked}
                     accessibilityLabel={`Seat ${seat.id} ${isBooked ? 'booked' : seat.category}`}
                     className={`m-[3px] h-6 w-6 items-center justify-center rounded-md ${
-                      isBooked ? 'bg-neutral-200 dark:bg-neutral-800' : isSelected ? 'bg-red-600' : CATEGORY_STYLE[seat.category]
+                      isBooked
+                        ? 'bg-neutral-200 dark:bg-neutral-800'
+                        : isSelected
+                          ? 'bg-red-600'
+                          : CATEGORY_STYLE[seat.category]
                     }`}
                   >
-                    <Text className={`text-[9px] font-semibold ${isSelected ? 'text-white' : isBooked ? 'text-neutral-400' : 'text-white/80'}`}>
+                    <Text
+                      className={`text-[9px] font-semibold ${isSelected ? 'text-white' : isBooked ? 'text-neutral-400' : 'text-white/80'}`}
+                    >
                       {isBooked ? '×' : seat.number}
                     </Text>
                   </Pressable>
@@ -87,14 +114,18 @@ export default function SeatSelectionScreen() {
           </View>
         </View>
 
-        {vm.notice ? <Text className="mt-2 text-center text-sm text-red-600 dark:text-red-500">{vm.notice}</Text> : null}
+        {vm.notice ? (
+          <Text className="mt-2 text-center text-sm text-red-600 dark:text-red-500">{vm.notice}</Text>
+        ) : null}
       </ScrollView>
 
       <View className="border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-4 pb-2 pt-3">
         <View className="mb-3 flex-row items-center justify-between">
           <View className="mr-4 flex-1">
             <Text className="text-xs text-neutral-500 dark:text-neutral-400">
-              {vm.selected.length === 0 ? `Select up to ${MAX_SEATS} seats` : `${vm.selected.length} seat${vm.selected.length > 1 ? 's' : ''}`}
+              {vm.selected.length === 0
+                ? `Select up to ${MAX_SEATS} seats`
+                : `${vm.selected.length} seat${vm.selected.length > 1 ? 's' : ''}`}
             </Text>
             <Text className="font-bold text-neutral-900 dark:text-neutral-100" numberOfLines={1}>
               {vm.selected.length === 0 ? '–' : vm.selectedSeats.map((s) => s.id).join(', ')}

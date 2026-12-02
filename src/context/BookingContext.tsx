@@ -1,27 +1,25 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { Booking, PaymentMethod, Showtime } from '../models/types';
-import {
-  getCinemaById,
-  getMovieById,
-  getScreenById,
-  getSeedBookings,
-  getShowtimeById,
-} from '../services/movieRepository';
+import { Booking, PaymentMethod, Seat } from '../models/types';
+import { BookingError, createBooking } from '../services/bookingApi';
+import { ShowtimeItem } from '../services/cinemaCatalog';
+import { getSeedBookings } from '../services/movieRepository';
+import { bookingTotal, SERVICE_FEE_PER_SEAT } from '../utils/seats';
 
-export const SERVICE_FEE_PER_SEAT = 5;
+export { SERVICE_FEE_PER_SEAT };
 
-interface Draft {
-  showtimeId: string;
-  seats: string[];
-  subtotal: number;
+export interface Draft {
+  item: ShowtimeItem;
+  seats: Seat[];
 }
+
+export type ConfirmResult = { ok: true } | { ok: false; error: string; seatTaken: boolean };
 
 interface BookingContextValue {
   draft: Draft | null;
   bookings: Booking[];
   lastBooking: Booking | null;
-  setDraft: (showtime: Showtime, seats: string[], subtotal: number) => void;
-  confirmBooking: (method: PaymentMethod) => Booking | null;
+  setDraft: (item: ShowtimeItem, seats: Seat[]) => void;
+  confirmBooking: (method: PaymentMethod) => Promise<ConfirmResult>;
   cancelBooking: (id: string) => void;
 }
 
@@ -32,37 +30,44 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
   const [bookings, setBookings] = useState<Booking[]>(() => getSeedBookings());
   const [lastBooking, setLastBooking] = useState<Booking | null>(null);
 
-  const setDraft = useCallback((showtime: Showtime, seats: string[], subtotal: number) => {
-    setDraftState({ showtimeId: showtime.id, seats, subtotal });
+  const setDraft = useCallback((item: ShowtimeItem, seats: Seat[]) => {
+    setDraftState({ item, seats });
   }, []);
 
   const confirmBooking = useCallback(
-    (method: PaymentMethod): Booking | null => {
-      if (!draft) return null;
-      const showtime = getShowtimeById(draft.showtimeId);
-      if (!showtime) return null;
-      const movie = getMovieById(showtime.movieId);
-      const cinema = getCinemaById(showtime.cinemaId);
-      const screen = getScreenById(showtime.screenId);
-      const booking: Booking = {
-        id: `MB-${20000 + Math.floor(Math.random() * 9000)}`,
-        showtimeId: showtime.id,
-        movieId: showtime.movieId,
-        movieTitle: movie?.title ?? '',
-        posterColor: movie?.color ?? '#334155',
-        cinemaName: cinema?.name ?? '',
-        screenName: screen?.name ?? '',
-        startsAt: showtime.startsAt,
-        seats: draft.seats,
-        total: draft.subtotal + draft.seats.length * SERVICE_FEE_PER_SEAT,
-        paymentMethod: method,
-        status: 'confirmed',
-        createdAt: new Date().toISOString(),
-      };
-      setBookings((prev) => [booking, ...prev]);
-      setLastBooking(booking);
-      setDraftState(null);
-      return booking;
+    async (method: PaymentMethod): Promise<ConfirmResult> => {
+      if (!draft)
+        return { ok: false, error: 'Your booking expired. Please choose your seats again.', seatTaken: false };
+      const { item, seats } = draft;
+      try {
+        const id = await createBooking(
+          item.showtime.id,
+          seats.map((s) => s.id),
+          method,
+        );
+        const booking: Booking = {
+          id,
+          showtimeId: item.showtime.id,
+          movieId: item.movie.id,
+          movieTitle: item.movie.title,
+          posterColor: item.movie.color,
+          cinemaName: item.cinema.name,
+          screenName: item.screen.name,
+          startsAt: item.showtime.startsAt,
+          seats: seats.map((s) => s.id),
+          total: bookingTotal(seats).total,
+          paymentMethod: method,
+          status: 'confirmed',
+          createdAt: new Date().toISOString(),
+        };
+        setBookings((prev) => [booking, ...prev]);
+        setLastBooking(booking);
+        setDraftState(null);
+        return { ok: true };
+      } catch (e) {
+        if (e instanceof BookingError) return { ok: false, error: e.message, seatTaken: e.seatTaken };
+        return { ok: false, error: 'Payment failed. Please try again.', seatTaken: false };
+      }
     },
     [draft],
   );
