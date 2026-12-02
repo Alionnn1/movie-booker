@@ -55,25 +55,27 @@ npm test -- --verbose
 
 Three test files in `__tests__/` check the movie search filter, the seat map and price total, and form validation.
 
-## Screens
+## Screens and team split
 
-| # | Screen | File |
-|---|--------|------|
-| 1 | Home | `app/(tabs)/index.tsx` |
-| 2 | Search | `app/(tabs)/search.tsx` |
-| 3 | Movie Details | `app/movie/[id].tsx` |
-| 4 | Cinemas | `app/(tabs)/cinemas.tsx` |
-| 5 | Cinema Details | `app/cinema/[id].tsx` |
-| 6 | Showtimes | `app/showtimes/[movieId].tsx` |
-| 7 | Seat Selection | `app/seats/[showtimeId].tsx` |
-| 8 | Booking Summary | `app/summary.tsx` |
-| 9 | Payment | `app/payment.tsx` |
-| 10 | Booking Confirmation | `app/confirmation.tsx` |
-| 11 | My Tickets | `app/(tabs)/tickets.tsx` |
-| 12 | Profile | `app/(tabs)/profile.tsx` |
-| – | Sign In, Register | `app/sign-in.tsx`, `app/register.tsx` |
-| – | Scan Ticket | `app/scan.tsx` |
-| – | Profile settings | `app/settings/` |
+The 12 screens were split between the four team members (three each), as in the Phase 1 report.
+
+| # | Screen | File | Team member |
+|---|--------|------|-------------|
+| 1 | Home | `app/(tabs)/index.tsx` | Ziad Sameh |
+| 2 | Search | `app/(tabs)/search.tsx` | Ziad Sameh |
+| 3 | Movie Details | `app/movie/[id].tsx` | Ziad Sameh |
+| 4 | Cinemas | `app/(tabs)/cinemas.tsx` | Zeyad Ashraf |
+| 5 | Cinema Details | `app/cinema/[id].tsx` | Zeyad Ashraf |
+| 6 | Showtimes | `app/showtimes/[movieId].tsx` | Zeyad Ashraf |
+| 7 | Seat Selection | `app/seats/[showtimeId].tsx` | Ammar Yasser |
+| 8 | Booking Summary | `app/summary.tsx` | Ammar Yasser |
+| 9 | Payment | `app/payment.tsx` | Ammar Yasser |
+| 10 | Booking Confirmation | `app/confirmation.tsx` | Nancy Mohamed |
+| 11 | My Tickets | `app/(tabs)/tickets.tsx` | Nancy Mohamed |
+| 12 | Profile | `app/(tabs)/profile.tsx` | Nancy Mohamed |
+| – | Sign In, Register | `app/sign-in.tsx`, `app/register.tsx` | Shared |
+| – | Scan Ticket (camera) | `app/scan.tsx` | Nancy Mohamed |
+| – | Profile settings | `app/settings/` | Shared |
 
 ## Team
 
